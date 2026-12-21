@@ -1,4 +1,4 @@
-name: Build V2
+name: Build V3
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -43,7 +43,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <application
-                  android:label="DualTap V2"
+                  android:label="DualTap V3"
                   android:theme="@android:style/Theme.DeviceDefault.Light">
                   <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
@@ -54,7 +54,7 @@ jobs:
                   <service
                       android:name=".TapService"
                       android:exported="false"
-                      android:label="DualTap V2"
+                      android:label="DualTap V3"
                       android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
                       <intent-filter>
                           <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -218,6 +218,18 @@ jobs:
                   }
               }
 
+              private fun tapOne(x: Float, y: Float, done: () -> Unit) {
+                  val path = Path().apply { moveTo(x, y) }
+                  val gesture = GestureDescription.Builder()
+                      .addStroke(GestureDescription.StrokeDescription(path, 0, 30))
+                      .build()
+                  val ok = dispatchGesture(gesture, object : GestureResultCallback() {
+                      override fun onCompleted(g: GestureDescription?) { done() }
+                      override fun onCancelled(g: GestureDescription?) { done() }
+                  }, null)
+                  if (!ok) done()
+              }
+
               private fun tapBoth() {
                   val a = m1 ?: return
                   val b = m2 ?: return
@@ -226,18 +238,10 @@ jobs:
                   // Markers ko tap ke dauran touch se hata dete hain, taake tap seedha game par jaye
                   setTouchable(false)
                   handler.postDelayed({
-                      val path1 = Path().apply { moveTo(x1, y1) }
-                      val path2 = Path().apply { moveTo(x2, y2) }
-                      // Dono strokes ek hi gesture mein, start time 0 ms: bilkul ek saath
-                      val gesture = GestureDescription.Builder()
-                          .addStroke(GestureDescription.StrokeDescription(path1, 0, 60))
-                          .addStroke(GestureDescription.StrokeDescription(path2, 0, 60))
-                          .build()
-                      val ok = dispatchGesture(gesture, object : GestureResultCallback() {
-                          override fun onCompleted(g: GestureDescription?) { setTouchable(true) }
-                          override fun onCancelled(g: GestureDescription?) { setTouchable(true) }
-                      }, null)
-                      if (!ok) setTouchable(true)
+                      // Do alag taps, ek ke foran baad doosra (multi-touch ek hi window tak jata hai)
+                      tapOne(x1, y1) {
+                          tapOne(x2, y2) { setTouchable(true) }
+                      }
                   }, 80)
               }
           }
@@ -250,7 +254,7 @@ jobs:
               android:orientation="vertical" android:padding="20dp">
 
               <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                  android:text="DualTap V2" android:textSize="26sp" android:textStyle="bold" />
+                  android:text="DualTap V3" android:textSize="26sp" android:textStyle="bold" />
 
               <Button android:id="@+id/access" android:layout_width="match_parent" android:layout_height="wrap_content"
                   android:layout_marginTop="16dp" android:text="Accessibility settings kholo" />
